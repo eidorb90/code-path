@@ -1,11 +1,14 @@
-<!doctype html>
-<html>
-  <head>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
     <title>{{ title }}</title>
-  </head>
-  <link rel="stylesheet" href="{{ url_for('static', path='/css/styles.css') }}">
-  <body>
-    <h1>Hello, {{ username }}!</h1>
-    <p>Welcome to your FastAPI web application.</p>
-  </body>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', path='css/styles.css') }}" />
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+</head>
+<body>
+    {% block content %}{% endblock %}
+    {% block scripts %}{% endblock %}
+</body>
 </html>
