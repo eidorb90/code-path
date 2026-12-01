@@ -1,14 +1,23 @@
-
 {% extends "index.html" %}
 {% block content %}
-  
-    <H1>Home</H1>
+    <h1>Home</h1>
     <h2>Welcome {{ username }}</h2>
+
     <form action="/auth/logout/" method="post">
+        <button type="submit">Logout</button>
     </form>
 
-    <input
-        type="text"
-        
-    >Github url</input>
- {% endblock %}   
+    <form hx-post="/repo/upload-git-dir/" hx-target="#status-text" hx-swap="innerHTML">
+        <label for="repo_url">GitHub URL</label>
+        <input
+            type="text"
+            name="repo_url"
+            id="repo_url"
+            placeholder="https://github.com"
+            required
+        >
+        <button type="submit">Clone Repo</button>
+    </form>
+
+    <div id="status-text"></div>
+{% endblock %}

@@ -17,7 +17,9 @@ BASE_REPO_DIR = "uploads/repos"
 # ============== Master Worker ==========
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    git_repo_worker = asyncio.create_task(GitRepoWorker(REPO_QUEUE))
+    git_repo_worker_instance = GitRepoWorker(REPO_QUEUE)
+    git_repo_worker = asyncio.create_task(git_repo_worker_instance.work())
+    print("Repo worker created")
 
     yield 
 
@@ -34,5 +36,4 @@ app.include_router(auth_router, prefix="/auth", tags=["auth"])
 app.include_router(users_router, prefix="/users", tags=["users"])
 app.include_router(ui_router, prefix="", tags=["ui"])
 app.include_router(repo_router, prefix="/repo", tags=["repo"])
-# ================= Routes ==============
 
