@@ -29,7 +29,7 @@ async def lifespan(app: FastAPI):
 # ========== Initialize ===========
 app = FastAPI(lifespan=lifespan)
 templates = Jinja2Templates(directory="templates")
-app.mount("/static", StaticFiles(directory="static"), name="static")
+app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 
 app.include_router(auth_router, prefix="/auth", tags=["auth"])

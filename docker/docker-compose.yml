@@ -1,0 +1,36 @@
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: docker/dockerfile
+    environment:
+      SQLALCHEMY_DATABASE_URL: mysql+pymysql://root@db:3306/code-path
+      UPLOAD_DIR: /uploads
+    volumes:
+      - ../uploads:/code/uploads
+      - ../uploads:/uploads
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.4
+    restart: always
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_DATABASE: code-path
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+
+volumes:
+  mysql_data:
