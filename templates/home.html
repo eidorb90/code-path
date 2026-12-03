@@ -1,23 +1,99 @@
-{% extends "index.html" %}
-{% block content %}
-    <h1>Home</h1>
-    <h2>Welcome {{ username }}</h2>
+{% extends "index.html" %} {% block content %}
+<body>
+  <header>
+    <a class="brand" href="index.html"><span>&gt;</span> CodePath</a>
+    <nav>
+      <a class="active" href="index.html">Dashboard</a
+      ><a href="#report">Report</a>
+    </nav>
+  </header>
+  <main>
+    <section class="intro">
+      <h1>Dashboard</h1>
+      <p>Review your code and build real-world development skills.</p>
+    </section>
+    <div class="stats">
+      <article>
+        <p>Projects</p>
+        <strong>0</strong>
+      </article>
+      <article>
+        <p>Open findings</p>
+        <strong>0</strong>
+      </article>
+      <article>
+        <p>Completed challenges</p>
+        <strong>0</strong>
+      </article>
+    </div>
+    <div class="columns">
+      <section class="panel">
+        <h2><span>New project</span></h2>
+        <div class="content">
+          <h3>Review your repository</h3>
+          <p>Upload your code to identify issues and practice fixing them.</p>
+          <form id="upload">
+            <label for="repo">Repository URL</label
+            ><input
+              id="repo"
+              type="url"
+              placeholder="https://github.com/user/repository"
+            />
+            <div class="or">or upload a ZIP file</div>
+            <input id="archive" type="file" accept=".zip" /><button
+              type="submit"
+            >
+              Analyze repository
+            </button>
+            <p id="message" role="status"></p>
+          </form>
+        </div>
+      </section>
+      <section class="panel">
+        <h2><span>Current project</span></h2>
+        <div class="content">
+          <h3>No project uploaded</h3>
+          <p>Upload a repository to begin your first code review.</p>
+          <div class="empty"><span class="dot"></span> Not started</div>
+          <h3>Challenge progress</h3>
+          <div
+            class="track"
+            role="progressbar"
+            aria-valuenow="0"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          ></div>
+          <p>0 of 0 challenges completed (0%)</p>
+        </div>
+      </section>
+    </div>
+    <section class="panel" id="report">
+      <h2><span>Report</span></h2>
+      <div class="content">
+        <div class="score">
+          <strong>0</strong>
+          <p>/ 100 health <small>Not scanned</small></p>
+          <button disabled>Export PDF</button
+          ><button disabled>Re-scan repo</button>
+        </div>
+        <div class="empty">
+          No findings yet. Your review results will appear here after a scan.
+        </div>
+        <p class="last">Last scan: None · 0 findings · 0 files scanned</p>
+      </div>
+    </section>
+  </main>
+  <footer>CodePath · Code review and developer training</footer>
+  <script>
+    document.getElementById("upload").addEventListener("submit", function (e) {
+      e.preventDefault();
+      document.getElementById("message").textContent =
+        document.getElementById("repo").value ||
+        document.getElementById("archive").files.length
+          ? "Project selected. Repository analysis requires backend integration."
+          : "Enter a repository URL or choose a ZIP file.";
+    });
+  </script>
+</body>
 
-    <form action="/auth/logout/" method="post">
-        <button type="submit">Logout</button>
-    </form>
-
-    <form hx-post="/repo/upload-git-dir/" hx-target="#status-text" hx-swap="innerHTML">
-        <label for="repo_url">GitHub URL</label>
-        <input
-            type="text"
-            name="repo_url"
-            id="repo_url"
-            placeholder="https://github.com"
-            required
-        >
-        <button type="submit">Clone Repo</button>
-    </form>
-
-    <div id="status-text"></div>
 {% endblock %}
