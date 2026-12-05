@@ -1,5 +1,5 @@
-from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, Request, HTTPException
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
@@ -36,4 +36,14 @@ app.include_router(auth_router, prefix="/auth", tags=["auth"])
 app.include_router(users_router, prefix="/users", tags=["users"])
 app.include_router(ui_router, prefix="", tags=["ui"])
 app.include_router(repo_router, prefix="/repo", tags=["repo"])
+
+@app.exception_handler(HTTPException)
+async def redirect_unauthorized_to_login(request: Request, exc: HTTPException):
+    if exc.status_code == 401:
+        if request.headers.get("hx-request"):
+            response = HTMLResponse(status_code=401)
+            response.headers["HX-Redirect"] = "/login/"
+            return response
+        return RedirectResponse(url="/login/", status_code=303)
+    return HTMLResponse(content=exc.detail, status_code=exc.status_code)
 

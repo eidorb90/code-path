@@ -1,12 +1,5 @@
 {% extends "index.html" %} {% block content %}
 <body>
-  <header>
-    <a class="brand" href="index.html"><span>&gt;</span> CodePath</a>
-    <nav>
-      <a class="active" href="index.html">Dashboard</a
-      ><a href="#report">Report</a>
-    </nav>
-  </header>
   <main>
     <section class="intro">
       <h1>Dashboard</h1>
@@ -32,21 +25,20 @@
         <div class="content">
           <h3>Review your repository</h3>
           <p>Upload your code to identify issues and practice fixing them.</p>
-          <form id="upload">
-            <label for="repo">Repository URL</label
-            ><input
-              id="repo"
-              type="url"
-              placeholder="https://github.com/user/repository"
-            />
-            <div class="or">or upload a ZIP file</div>
-            <input id="archive" type="file" accept=".zip" /><button
-              type="submit"
+          <form hx-post="/repo/upload-git-dir/"
+                hx-target="#status-text"
+                hx-swap="innerHTML">
+            <label for="repo_url">GitHub URL</label>
+            <input
+                type="text"
+                name="repo_url"
+                id="repo_url"
+                placeholder="https://github.com/user/repo"
+                required
             >
-              Analyze repository
-            </button>
-            <p id="message" role="status"></p>
+            <button type="submit">Clone Repo</button>
           </form>
+          <div id="status-text" style="margin-top: 0.75rem;"></div>
         </div>
       </section>
       <section class="panel">
@@ -84,16 +76,5 @@
     </section>
   </main>
   <footer>CodePath · Code review and developer training</footer>
-  <script>
-    document.getElementById("upload").addEventListener("submit", function (e) {
-      e.preventDefault();
-      document.getElementById("message").textContent =
-        document.getElementById("repo").value ||
-        document.getElementById("archive").files.length
-          ? "Project selected. Repository analysis requires backend integration."
-          : "Enter a repository URL or choose a ZIP file.";
-    });
-  </script>
 </body>
-
 {% endblock %}

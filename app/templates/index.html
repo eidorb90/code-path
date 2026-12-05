@@ -8,7 +8,18 @@
     <script src="https://unpkg.com/htmx.org@2.0.4"></script>
 </head>
 <body>
+    <header>
+    <a class="brand" href="/"><span>&gt;</span> CodePath</a>
+    <nav>
+      <a class="active" href="/">Dashboard</a
+      ><a href="/report/">Report</a>
+              <form class="logout-form" action="/auth/logout/" method="post">
+          <button class="btn btn-small" type="submit">Log out</button>
+        </form>
+    </nav>
+  </header>
     {% block content %}{% endblock %}
     {% block scripts %}{% endblock %}
 </body>
 </html>
+
