@@ -5,9 +5,11 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
     "bcrypt>=5.0.0",
     "fastapi[standard]>=0.159.1",
     "judge0>=0.0.8",
+    "ollama>=0.6.5",
     "pydantic>=2.14.1",
     "pymysql>=1.2.3",
     "python-jose[cryptography]>=3.5.0",

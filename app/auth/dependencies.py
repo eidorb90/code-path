@@ -5,10 +5,9 @@ from sqlalchemy.orm import Session
 from .utils import verify_password, get_password_hash, create_access_token, SECRET_KEY, ALGORITHM
 from .models import TokenData
 from users.models import User
-from .database import SessionLocal, engine, Base
+from .database import SessionLocal
 
-Base.metadata.create_all(bind=engine)
-
+# tables are made by alembic now, see migrations/ and run_migrations() in main.py
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/token")
 
 

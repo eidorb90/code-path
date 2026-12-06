@@ -6,6 +6,10 @@ services:
     environment:
       SQLALCHEMY_DATABASE_URL: mysql+pymysql://root@db:3306/code-path
       UPLOAD_DIR: /uploads
+      # AI explanations run on the ollama box over tailscale, set OLLAMA_HOST to "" to turn them off
+      OLLAMA_HOST: ${OLLAMA_HOST-http://bigman.tailc9dd83.ts.net:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3-coder:latest}
+      PYTHONUNBUFFERED: "1"
     volumes:
       - ../uploads:/code/uploads
       - ../uploads:/uploads

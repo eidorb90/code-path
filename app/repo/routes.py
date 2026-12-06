@@ -1,13 +1,10 @@
-from fastapi.responses import HTMLResponse
-from fastapi.templating import Jinja2Templates
-from fastapi.staticfiles import StaticFiles
-from ProjectAnalyzer import ProjectAnalyzer
 from typing import Annotated
 from fastapi import APIRouter, Depends, Form
 from fastapi.responses import HTMLResponse
+from sqlalchemy.orm import Session
 from users.models import User
-from auth.dependencies import get_current_user
-from urllib.parse import urlparse
+from auth.dependencies import get_current_user, get_db
+from scans.utils import parse_github_url, create_scan
 
 from Queue import GitRepoQueue
 from Workers import GitRepoJob
@@ -15,21 +12,18 @@ from Workers import GitRepoJob
 app = APIRouter()
 REPO_QUEUE = GitRepoQueue()
 
-@app.get("/analyze-project/{proj_id}")
-def read_item(proj_id):
-    project_path = f"./{proj_id}"
-    pa = ProjectAnalyzer(project_path)
-    findings = pa.analyze_project()
-    return findings
-
 
 @app.post("/upload-git-dir/", response_class=HTMLResponse)
 def clone_repo(
     repo_url: Annotated[str, Form()],
-    current_user: Annotated[User, Depends(get_current_user)]
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Session = Depends(get_db)
 ):
-    if not repo_url.startswith("https://github.com"):
+    parsed = parse_github_url(repo_url)
+    if not parsed:
         return '<span style="color: red;">Please enter a valid GitHub URL.</span>'
 
-    REPO_QUEUE.enqueue(GitRepoJob(user=current_user.username, repo_link=repo_url))
+    owner, name = parsed
+    scan = create_scan(db, current_user, owner, name)
+    REPO_QUEUE.enqueue(GitRepoJob(scan_id=scan.id))
     return '<span style="color: green;">Repository queued for cloning!</span>'
