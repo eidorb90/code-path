@@ -1,6 +1,7 @@
 from pydantic import BaseModel
 from Queue import GitRepoQueue
 import asyncio
+import json
 import os
 import shutil
 import subprocess
@@ -17,11 +18,14 @@ from FindingRanker import FindingRanker
 from ScanScorer import ScanScorer
 from SnippetExtractor import SnippetExtractor
 from FindingExplainer import FindingExplainer, MODEL, label_for
+from ProblemGenerator import ProblemGenerator
+from problems.models import Problem, Submission
 
 
 BASE_REPO_DIR = "uploads/repos"
 CLONE_TIMEOUT = 60
 MAX_FILES = 5000
+MAX_PARALLEL_PROBLEMS = 2
 
 class GitRepoJob(BaseModel):
     scan_id: int
@@ -108,9 +112,7 @@ class GitRepoWorker:
                 scan.loc = pa.loc
                 scan.score = ScanScorer(findings).score()
 
-                # ---- explain ----
-                self.set_status(db, scan, "explaining")
-                self.explain_findings(db, scan, findings, pa.modules_with_code)
+                self.run_ai_steps(db, scan, findings, pa.modules_with_code)
 
                 scan.finished_at = datetime.utcnow()
                 self.set_status(db, scan, "done")
@@ -137,6 +139,16 @@ class GitRepoWorker:
         top = FindingRanker(findings).top()
         SnippetExtractor(destination, pa.test_imports).add_snippets(top)
         return pa, findings
+
+
+    def run_ai_steps(self, db, scan, findings, repo_files):
+        # ---- explain ----
+        self.set_status(db, scan, "explaining")
+        self.explain_findings(db, scan, findings, repo_files)
+
+        # ---- leetcode style problems ----
+        self.set_status(db, scan, "making_problems")
+        self.build_problems(db, scan, findings)
 
 
     def explain_findings(self, db, scan, findings, repo_files):
@@ -175,6 +187,53 @@ class GitRepoWorker:
             db.rollback()
             traceback.print_exc()
             print(f"Scan {scan.id}: explanations failed: {type(e).__name__}")
+
+
+    def build_problems(self, db, scan, findings):
+        # same as explanations, if this breaks the scan still finishes
+        if not FindingExplainer.is_enabled():
+            print(f"Scan {scan.id}: OLLAMA_HOST is empty, skipping problems")
+            return
+
+        try:
+            eligible = [f for f in findings if f.rank is not None and ProblemGenerator.can_make_problem(f)]
+            generator = ProblemGenerator()
+            with ThreadPoolExecutor(max_workers=MAX_PARALLEL_PROBLEMS) as pool:
+                made = list(pool.map(lambda f: (f.rank, generator.make_problem(f)), eligible))
+
+            rows = db.query(FindingModel).filter(FindingModel.scan_id == scan.id, FindingModel.rank.isnot(None)).all()
+            row_by_rank = {row.rank: row for row in rows}
+            explanations = db.query(Explanation).filter(Explanation.finding_id.in_([r.id for r in rows])).all()
+            skill_by_finding = {e.finding_id: e.skill_id for e in explanations}
+
+            count = 0
+            for rank, valid in made:
+                if valid is None:
+                    continue
+                row = row_by_rank[rank]
+                db.add(Problem(
+                    scan_id=scan.id,
+                    finding_id=row.id,
+                    title=valid.problem.title,
+                    statement=valid.problem.statement,
+                    function_name=valid.problem.function_name,
+                    starter_code=valid.problem.starter_code,
+                    example_test=valid.example_test,
+                    skill_id=skill_by_finding.get(row.id),
+                    difficulty=valid.problem.difficulty,
+                    test_code=valid.problem.test_code,
+                    test_names=json.dumps(valid.test_names),
+                    reference_solution=valid.problem.reference_solution,
+                    model=MODEL
+                ))
+                count += 1
+            db.commit()
+            print(f"Scan {scan.id}: made {count}/{len(eligible)} problems")
+
+        except Exception as e:
+            db.rollback()
+            traceback.print_exc()
+            print(f"Scan {scan.id}: problems failed: {type(e).__name__}")
 
 
     def save_findings(self, db, scan, findings):
@@ -260,13 +319,21 @@ def fail_stuck_scans():
     # the queue lives in memory so anything unfinished is lost on restart
     db = SessionLocal()
     try:
-        stuck = db.query(Scan).filter(Scan.status.in_(["queued", "cloning", "scanning", "explaining"])).all()
+        stuck = db.query(Scan).filter(Scan.status.in_(["queued", "cloning", "scanning", "explaining", "making_problems"])).all()
         for scan in stuck:
             scan.status = "failed"
             scan.error = "Server restarted before the scan finished"
             scan.finished_at = datetime.utcnow()
+
+        # same for answers that were being graded
+        stuck_submissions = db.query(Submission).filter(Submission.status.in_(["queued", "running"])).all()
+        for submission in stuck_submissions:
+            submission.status = "error"
+            submission.judge0_status = "Server restarted before grading finished, submit again"
+            submission.finished_at = datetime.utcnow()
+
         db.commit()
-        if stuck:
-            print(f"Marked {len(stuck)} stuck scans as failed")
+        if stuck or stuck_submissions:
+            print(f"Marked {len(stuck)} stuck scans and {len(stuck_submissions)} submissions as failed")
     finally:
         db.close()

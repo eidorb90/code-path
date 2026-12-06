@@ -7,6 +7,7 @@ from auth.database import Base, engine, SQLALCHEMY_DATABASE_URL
 # every model has to be imported here so autogenerate can see it
 from users.models import User
 from scans.models import Repo, Scan, Finding, Explanation
+from problems.models import Problem, Submission
 
 config = context.config
 

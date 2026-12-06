@@ -21,7 +21,7 @@ class Scan(Base):
     id = Column(Integer, primary_key=True, index=True)
     repo_id = Column(Integer, ForeignKey("repos.id"), index=True)
 
-    # queued -> cloning -> scanning -> explaining -> done / failed
+    # queued -> cloning -> scanning -> explaining -> making_problems -> done / failed
     status = Column(String(20), default="queued")
     commit_sha = Column(String(40), nullable=True)
     error = Column(Text, nullable=True)

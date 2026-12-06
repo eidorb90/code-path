@@ -9,6 +9,10 @@ services:
       # AI explanations run on the ollama box over tailscale, set OLLAMA_HOST to "" to turn them off
       OLLAMA_HOST: ${OLLAMA_HOST-http://bigman.tailc9dd83.ts.net:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3-coder:latest}
+      # grades the students answers on our judge0 on bigman, set JUDGE0_URL to "" to use
+      # judge0's hosted service instead (with JUDGE0_RAPID_API_KEY)
+      JUDGE0_URL: ${JUDGE0_URL-http://bigman.tailc9dd83.ts.net:2358}
+      JUDGE0_RAPID_API_KEY: ${JUDGE0_RAPID_API_KEY:-}
       PYTHONUNBUFFERED: "1"
     volumes:
       - ../uploads:/code/uploads
@@ -34,7 +38,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
-
 
 volumes:
   mysql_data:

@@ -107,18 +107,7 @@ class FindingExplainer:
         return explanation
 
     def clean_patch(self, patch):
-        # local models still like to wrap code in ``` fences and copy our line numbers, strip both
-        lines = patch.strip().split("\n")
-        if lines and lines[0].startswith("```"):
-            lines = lines[1:]
-        if lines and lines[-1].strip() == "```":
-            lines = lines[:-1]
-
-        numbered = [line for line in lines if LINE_NUMBER.match(line)]
-        if lines and len(numbered) == len(lines):
-            lines = [LINE_NUMBER.sub("", line, count=1) for line in lines]
-
-        return "\n".join(lines).strip("\n")
+        return clean_code(patch)
 
     def build_prompt(self, finding: Finding, repo_files: list[str]):
         parts = [
@@ -151,6 +140,21 @@ class FindingExplainer:
     def number_lines(self, text, start):
         lines = text.split("\n")
         return "\n".join(f"{start + i:>4} | {line}" for i, line in enumerate(lines))
+
+
+def clean_code(code):
+    # local models still like to wrap code in ``` fences and copy our line numbers, strip both
+    lines = code.strip().split("\n")
+    if lines and lines[0].startswith("```"):
+        lines = lines[1:]
+    if lines and lines[-1].strip() == "```":
+        lines = lines[:-1]
+
+    numbered = [line for line in lines if LINE_NUMBER.match(line)]
+    if lines and len(numbered) == len(lines):
+        lines = [LINE_NUMBER.sub("", line, count=1) for line in lines]
+
+    return "\n".join(lines).strip("\n")
 
 
 def label_for(confidence: float):
