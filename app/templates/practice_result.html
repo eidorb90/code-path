@@ -1,0 +1,51 @@
+{% if error %}
+<div id="results" class="results">
+  <p class="fail-text">{{ error }}</p>
+</div>
+{% elif not submission %}
+<div id="results" class="results">
+  <p>Submit to run your checks.</p>
+</div>
+{% elif submission.status in ['queued', 'running'] %}
+<div
+  id="results"
+  class="results"
+  hx-get="/practice/submissions/{{ submission.id }}/"
+  hx-trigger="load delay:1s"
+  hx-swap="outerHTML"
+>
+  <p><span class="dot running"></span> {{ 'Waiting in line…' if submission.status == 'queued' else 'Running your code…' }}</p>
+</div>
+{% else %}
+<div id="results" class="results">
+  <div class="result-heading">
+    {% if submission.status == 'passed' %}
+    <strong class="pass-text">All tests passed</strong>
+    {% elif submission.status == 'failed' %}
+    <strong class="fail-text">{{ submission.passed }} of {{ submission.total }} tests passed</strong>
+    {% else %}
+    <strong class="fail-text">Your code hit an error</strong>
+    {% endif %}
+    <small>
+      {{ submission.judge0_status or '' }}
+      {% if submission.time is not none %} · {{ '%.2f'|format(submission.time) }}s{% endif %}
+      {% if submission.memory is not none %} · {{ (submission.memory / 1024)|round(1) }} MB{% endif %}
+    </small>
+  </div>
+  <ul class="test-list">
+    {% for r in submission.results %}
+    <li>
+      {% if r.passed %}<span class="pass-text">✓</span>{% else %}<span class="fail-text">✗</span>{% endif %}
+      <code>{{ r.name }}</code>
+      {% if r.error %}<small>{{ r.error }}</small>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if submission.stderr and submission.status != 'passed' %}
+  <details>
+    <summary>Error output</summary>
+    <pre><code>{{ submission.stderr }}</code></pre>
+  </details>
+  {% endif %}
+</div>
+{% endif %}

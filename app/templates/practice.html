@@ -1,0 +1,181 @@
+{% extends "index.html" %} {% block content %}
+<main class="practice">
+  {% if not scan %}
+  <section class="panel">
+    <h2><span>Practice</span></h2>
+    <div class="content">
+      <h3>No finished scans yet</h3>
+      <p>Upload a repository from your dashboard. Your challenges show up here once the scan is done.</p>
+      <a class="button-link" href="/">Go to dashboard</a>
+    </div>
+  </section>
+  {% elif scan.status != 'done' %}
+  <section class="panel">
+    <h2><span>Practice</span></h2>
+    <div class="content">
+      <h3>Scan {{ scan.status }}</h3>
+      <p>Your code review is still being processed. Refresh this page in a little bit.</p>
+      {% if scan.error %}<p class="fail-text">{{ scan.error }}</p>{% endif %}
+    </div>
+  </section>
+  {% elif not findings %}
+  <section class="panel">
+    <h2><span>Practice</span></h2>
+    <div class="content">
+      <h3>No findings in this scan</h3>
+      <p>Great work! There is nothing to practice on for this repository.</p>
+    </div>
+  </section>
+  {% else %}
+  <div id="workspace">
+    <div
+      class="finding-tabs"
+      hx-boost="true"
+      hx-target="#workspace"
+      hx-select="#workspace"
+      hx-swap="outerHTML show:none"
+    >
+      {% for f in findings %}
+      <a
+        class="{% if f.id == finding.id %}active{% endif %}"
+        href="/practice/?scan_id={{ scan.id }}&finding_id={{ f.id }}"
+        ><span class="dot {% if f.id in solved_findings %}solved{% else %}{{ (f.severity or 'medium')|lower }}{% endif %}"></span
+        >{{ loop.index }}. {{ f.rule_id }}</a
+      >
+      {% endfor %}
+    </div>
+
+    <div class="columns practice-columns">
+      <section class="panel" id="finding-panel">
+        <h2
+          class="tabs"
+          hx-boost="true"
+          hx-target="#finding-panel"
+          hx-select="#finding-panel"
+          hx-swap="outerHTML show:none"
+        >
+          {% for t in ['finding', 'challenge', 'quiz'] %}
+          <a
+            class="{% if t == tab %}active{% endif %}"
+            href="/practice/?scan_id={{ scan.id }}&finding_id={{ finding.id }}&tab={{ t }}"
+            >{{ t|title }}</a
+          >
+          {% endfor %}
+        </h2>
+        <div class="content">
+          {% set explanation = finding.explanation %}
+          {% if tab == 'finding' %}
+          <h3>{{ explanation.title if explanation else finding.message }}</h3>
+          <div class="pills">
+            <span class="pill {{ (finding.severity or 'medium')|lower }}">{{ (finding.severity or 'medium')|title }}</span>
+            <code class="pill">{{ finding.rule_id }}</code>
+            <code class="pill">{{ finding.file.split('/')|last }}:{{ finding.line }}</code>
+          </div>
+          {% if explanation %}
+          <h4>What is wrong</h4>
+          <p>{{ explanation.what_is_wrong }}</p>
+          <h4>Why it matters at a job</h4>
+          <p>{{ explanation.why_it_matters }}</p>
+          {% if explanation.exercise_prompt %}
+          <h4>Interview prompt</h4>
+          <blockquote>{{ explanation.exercise_prompt }}</blockquote>
+          {% endif %}
+          {% else %}
+          <p>{{ finding.message }}</p>
+          {% endif %}
+          <p class="last">Next: open the Challenge tab and fix it in the editor.</p>
+
+          {% elif tab == 'challenge' %}
+          {% if problem %}
+          <h3>{{ problem.title }}</h3>
+          <div class="pills">
+            <span class="pill">{{ problem.difficulty|title }}</span>
+            <code class="pill">{{ problem.function_name }}()</code>
+            <span class="pill">{{ problem.test_count }} tests</span>
+            {% if problem.solved %}<span class="pill solved">Solved</span>{% endif %}
+          </div>
+          <p class="statement">{{ problem.statement }}</p>
+          {% if problem.example_test %}
+          <h4>Example test</h4>
+          <pre><code>{{ problem.example_test }}</code></pre>
+          {% endif %}
+          {% if explanation and explanation.fix_outline %}
+          <details>
+            <summary>Need a hint?</summary>
+            <p>{{ explanation.fix_outline }}</p>
+          </details>
+          {% endif %}
+          {% else %}
+          <h3>No challenge yet</h3>
+          <div class="empty">A coding challenge was not made for this finding. Try another finding or re-scan the repo.</div>
+          {% endif %}
+
+          {% else %}
+          <h3>Quiz</h3>
+          <div class="empty">Quizzes are coming soon. For now, practice the interview prompt on the Finding tab.</div>
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="panel editor-panel">
+        <h2><span>Python 3 · <code>{{ finding.file.split('/')|last }}</code></span></h2>
+        {% if problem %}
+        <form
+          hx-post="/practice/problems/{{ problem.id }}/submit/"
+          hx-target="#results"
+          hx-swap="outerHTML"
+          hx-disabled-elt="find button[type='submit']"
+        >
+          <textarea name="code" spellcheck="false" aria-label="Code editor">{{ problem.starter_code }}</textarea>
+          <div class="editor-actions">
+            <p>Edit the code, then submit.</p>
+            <button class="secondary" type="reset">Reset</button>
+            <button type="submit">Submit</button>
+          </div>
+        </form>
+        {% include "practice_result.html" %}
+        {% else %}
+        <textarea spellcheck="false" aria-label="Code" readonly>{{ finding.snippet or '' }}</textarea>
+        <div class="editor-actions">
+          <p>There is no challenge to submit for this finding.</p>
+          <button disabled>Submit</button>
+        </div>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+
+  <section class="panel" id="rescan">
+    <h2><span>Re-scan</span></h2>
+    <div class="content">
+      <div class="score">
+        <strong>{{ scan.score if scan.score is not none else '—' }}</strong>
+        <p>/ 100 health</p>
+        <button class="secondary" disabled>Export PDF</button
+        ><button
+          hx-post="/practice/repos/{{ repo.id }}/rescan/"
+          hx-target="#rescan-status"
+          hx-confirm="Start a new scan of {{ repo.owner }}/{{ repo.name }}?"
+          hx-disabled-elt="this"
+        >
+          Re-scan repo
+        </button>
+      </div>
+      <div id="rescan-status"></div>
+      <div class="rule-grid">
+        {% for f in findings %}
+        <div>
+          <code>{{ f.rule_id }}</code>
+          {% if f.id in solved_findings %}<span class="pass-text">solved</span>{% else %}<span class="fail-text">open</span>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <p class="last">
+        Last scan: #{{ scan.id }} · {{ total_findings }} findings from {{ scan.file_count if scan.file_count is not none else '—' }} files ·
+        {{ (scan.finished_at or scan.created_at).strftime('%b %d, %Y %I:%M %p') }}
+      </p>
+    </div>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}
