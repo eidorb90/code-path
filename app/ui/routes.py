@@ -40,4 +40,10 @@ async def signup(request: Request):
 
     )
 
-
+@router.get("/report/", response_class=HTMLResponse)
+async def report(request: Request):
+    return templates.TemplateResponse(
+        request, 
+        name="report.html",
+        context={"request": request, "title": "Code-Report"}
+    )

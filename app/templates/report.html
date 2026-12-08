@@ -1,0 +1,133 @@
+{% extends "index.html" %}
+{% block content %}
+<main class="report-page">
+  <section class="report-heading">
+    <div>
+      <p class="eyebrow">CODE QUALITY</p>
+      <h1>Code Review Report</h1>
+      <p class="page-subtitle">Understand issues in your repository and learn how to improve your code.</p>
+    </div>
+    {% if selected_repo %}
+    <a class="repo-link" href="{{ selected_repo.url }}" target="_blank" rel="noopener noreferrer">{{ selected_repo.owner }}/{{ selected_repo.name }} ↗</a>
+    {% endif %}
+  </section>
+
+  {% if scans %}
+  <section class="report-toolbar panel">
+    <div>
+      <label for="scan-select">Review</label>
+      <select id="scan-select" onchange="if(this.value) window.location.href='/report/?scan_id='+this.value">
+        {% for scan in scans %}
+        <option value="{{ scan.id }}" {% if selected_scan and scan.id == selected_scan.id %}selected{% endif %}>
+          Scan #{{ scan.id }} · {{ scan.created_at.strftime('%b %d, %Y %I:%M %p') }} · {{ scan.status|title }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    {% if selected_repo %}
+    <form id="rescan-form" data-url="/api/repos/{{ selected_repo.id }}/rescan/">
+      <button class="button-primary" id="rescan-button" type="submit">↻ &nbsp; Scan again</button>
+    </form>
+    {% endif %}
+  </section>
+
+  {% if selected_scan %}
+  <section class="report-stats">
+    <article class="stat-card score-card">
+      <span class="stat-label">CODE HEALTH SCORE</span>
+      <div class="score-line"><strong>{{ selected_scan.score if selected_scan.score is not none else '—' }}</strong><span>/ 100</span></div>
+      <p>{% if selected_scan.score is not none %}Overall repository health{% else %}Score available when scan completes{% endif %}</p>
+    </article>
+    <article class="stat-card"><span class="stat-label">TOTAL FINDINGS</span><strong>{{ total_findings }}</strong><p>Issues detected in this scan</p></article>
+    <article class="stat-card severity-stat"><span class="stat-label">HIGH PRIORITY</span><strong class="high-text">{{ severity_counts.high }}</strong><p>Should be addressed first</p></article>
+    <article class="stat-card"><span class="stat-label">FILES SCANNED</span><strong>{{ selected_scan.file_count if selected_scan.file_count is not none else '—' }}</strong><p>{{ selected_scan.loc if selected_scan.loc is not none else '—' }} lines of code</p></article>
+  </section>
+
+  <section class="panel findings-panel">
+    <div class="section-heading">
+      <div><h2>Review findings</h2><p>Issues found during your repository scan.</p></div>
+      <div class="filter-wrap"><label for="severity-filter">Filter</label><select id="severity-filter"><option value="all">All findings</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
+    </div>
+
+    {% if selected_scan.status != 'done' %}
+      <div class="report-empty"><span class="empty-icon">◷</span><h3>Scan {{ selected_scan.status }}</h3><p>Your code review is still being processed. Refresh this page in a little bit to see the results.</p>{% if selected_scan.error %}<p class="error-message">{{ selected_scan.error }}</p>{% endif %}</div>
+    {% elif findings %}
+      <div class="finding-list" id="finding-list">
+      {% for finding in findings %}
+        {% set explanation = explanations.get(finding.id) %}
+        <article class="finding-card" data-severity="{{ (finding.severity or 'medium')|lower }}">
+          <div class="finding-topline">
+            <div class="finding-tags"><span class="severity-pill {{ (finding.severity or 'medium')|lower }}">{{ (finding.severity or 'medium')|title }}</span><span class="rule-tag">{{ finding.rule_id }}</span></div>
+            <span class="finding-confidence">{{ (finding.confidence * 100)|round|int }}% confidence</span>
+          </div>
+          <h3>{{ explanation.title if explanation and explanation.title else finding.message }}</h3>
+          <p class="finding-message">{{ finding.message }}</p>
+          <div class="file-location"><span>▤</span> {{ finding.file }} <span class="line-number">Line {{ finding.line }}</span></div>
+          {% if finding.snippet %}<pre class="code-snippet"><code>{{ finding.snippet }}</code></pre>{% endif %}
+          {% if explanation %}
+          <details class="improvement-details">
+            <summary>How to improve this code <span>＋</span></summary>
+            <div class="improvement-content">
+              {% if explanation.what_is_wrong %}<h4>What is wrong</h4><p>{{ explanation.what_is_wrong }}</p>{% endif %}
+              {% if explanation.why_it_matters %}<h4>Why it matters</h4><p>{{ explanation.why_it_matters }}</p>{% endif %}
+              {% if explanation.fix_outline %}<h4>How to fix it</h4><p>{{ explanation.fix_outline }}</p>{% endif %}
+              {% if explanation.suggested_patch %}<h4>Suggested improvement</h4><pre class="code-snippet"><code>{{ explanation.suggested_patch }}</code></pre>{% endif %}
+              {% if explanation.label == 'possible' %}<p class="note-text">This finding is marked as a possible issue. Review it before making changes.</p>{% endif %}
+            </div>
+          </details>
+          {% else %}
+          <details class="improvement-details"><summary>How to improve this code <span>＋</span></summary><div class="improvement-content"><p>No detailed explanation is available for this finding yet. Review the message and inspect the referenced line in your repository.</p></div></details>
+          {% endif %}
+        </article>
+      {% endfor %}
+      </div>
+      <div class="no-filter-results" id="no-filter-results" hidden>No findings match this filter.</div>
+    {% else %}
+      <div class="report-empty"><span class="empty-icon">✓</span><h3>No findings in this scan</h3><p>Great work! The scanner did not report any code issues for this repository.</p></div>
+    {% endif %}
+  </section>
+  <p class="report-footnote">Scan #{{ selected_scan.id }} · {% if selected_scan.finished_at %}Completed {{ selected_scan.finished_at.strftime('%b %d, %Y at %I:%M %p') }}{% else %}Started {{ selected_scan.created_at.strftime('%b %d, %Y at %I:%M %p') }}{% endif %}</p>
+  {% endif %}
+  {% else %}
+  <section class="panel report-empty first-empty"><span class="empty-icon">⌁</span><h2>No code reviews yet</h2><p>Upload a GitHub repository from your dashboard to run your first code review. Your findings and improvement tips will show up here.</p><a class="button-primary inline-button" href="/">Go to dashboard</a></section>
+  {% endif %}
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+  const rescanForm = document.getElementById('rescan-form');
+  if (rescanForm) {
+    rescanForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!confirm('Start a new scan of this repository?')) return;
+      const button = document.getElementById('rescan-button');
+      button.disabled = true;
+      button.textContent = 'Starting scan…';
+      try {
+        const response = await fetch(rescanForm.dataset.url, { method: 'POST', credentials: 'same-origin' });
+        if (!response.ok) throw new Error('The scan could not be started. Please try again.');
+        window.location.href = '/report/';
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = '↻  Scan again';
+        alert(error.message);
+      }
+    });
+  }
+
+  const severityFilter = document.getElementById('severity-filter');
+  if (severityFilter) {
+    severityFilter.addEventListener('change', () => {
+      const cards = [...document.querySelectorAll('.finding-card')];
+      let visible = 0;
+      cards.forEach(card => {
+        const show = severityFilter.value === 'all' || card.dataset.severity === severityFilter.value;
+        card.hidden = !show;
+        if (show) visible++;
+      });
+      const empty = document.getElementById('no-filter-results');
+      if (empty) empty.hidden = visible !== 0;
+    });
+  }
+</script>
+{% endblock %}
