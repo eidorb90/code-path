@@ -15,6 +15,7 @@ from repo.routes import app as repo_router
 from repo.routes import REPO_QUEUE
 from scans.routes import router as scans_router
 from problems.routes import router as problems_router
+from practice.routes import router as practice_router
 
 BASE_REPO_DIR = "uploads/repos"
 ALEMBIC_INI = Path(__file__).parent / "alembic.ini"
@@ -55,6 +56,7 @@ app.include_router(ui_router, prefix="", tags=["ui"])
 app.include_router(repo_router, prefix="/repo", tags=["repo"])
 app.include_router(scans_router, prefix="/api", tags=["scans"])
 app.include_router(problems_router, prefix="/api", tags=["problems"])
+app.include_router(practice_router, prefix="/practice", tags=["practice"])
 
 @app.exception_handler(HTTPException)
 async def redirect_unauthorized_to_login(request: Request, exc: HTTPException):

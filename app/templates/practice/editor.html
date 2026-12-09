@@ -1,0 +1,40 @@
+{% set problem = workspace.problem %}
+<section class="panel editor" id="editor">
+  <h2 class="editor-title">
+    <span>{% if workspace.file_name.endswith(".py") %}Python 3 · {% endif %}<code>{{ workspace.file_name }}</code></span>
+    <small>{% if problem %}<code>{{ problem.function_name }}()</code> · editable{% else %}read only{% endif %}</small>
+  </h2>
+  {% if problem %}
+  <form hx-post="/practice/problems/{{ problem.id }}/submit/"
+        hx-target="#result"
+        hx-swap="innerHTML"
+        hx-disabled-elt="find button[type='submit']">
+    <div class="code-editor">
+      <pre aria-hidden="true"><code></code></pre>
+      <textarea name="code" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off">{{ problem.starter_code }}</textarea>
+    </div>
+    <div class="editor-bar">
+      <p>Edit the code, then submit.</p>
+      <button class="btn-secondary"
+              type="button"
+              hx-get="/practice/findings/{{ workspace.finding.id }}/editor/"
+              hx-target="#editor"
+              hx-swap="outerHTML">Reset</button
+      ><button type="submit">Submit</button>
+    </div>
+  </form>
+  <div id="result">
+    {% if workspace.submission %}
+      {% with submission = workspace.submission, results = workspace.results %}{% include "practice/result.html" %}{% endwith %}
+    {% else %}
+      <p>Submit to run your checks.</p>
+    {% endif %}
+  </div>
+  {% else %}
+  <pre class="code-readonly"><code class="language-{{ workspace.language }}">{{ (workspace.finding.snippet or '')|dedent }}</code></pre>
+  <div class="editor-bar">
+    <p>No challenge for this finding, fix it in your repo.</p>
+    <button disabled>Submit</button>
+  </div>
+  {% endif %}
+</section>

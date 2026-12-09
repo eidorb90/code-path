@@ -1,3 +1,5 @@
+import base64
+import binascii
 import os
 
 import httpx
@@ -45,6 +47,16 @@ class Judge0Error(Exception):
     pass
 
 
+def decode_message(message):
+    # judge0 sends message base64 encoded like stdout, but the judge0 library only decodes stdout / stderr
+    if not message:
+        return ""
+    try:
+        return base64.b64decode(message, validate=True).decode("utf-8")
+    except (binascii.Error, UnicodeDecodeError):
+        return message
+
+
 class Judge0Client:
     client = None
 
@@ -79,7 +91,7 @@ class Judge0Client:
             stdout=submission.stdout or "",
             stderr=submission.stderr or "",
             compile_output=submission.compile_output or "",
-            message=submission.message or "",
+            message=decode_message(submission.message),
             time=submission.time,
             memory=submission.memory,
         )

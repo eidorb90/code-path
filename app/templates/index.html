@@ -4,19 +4,25 @@
     <meta charset="UTF-8">
     <title>{{ title }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="{{ url_for('static', path='css/styles.css') }}" />
+    <!-- bump the v= number when styles.css changes so browsers don't keep the old copy -->
+    <link rel="stylesheet" href="{{ url_for('static', path='css/styles.css') }}?v=5" />
     <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script src="https://unpkg.com/@highlightjs/cdn-assets@11.11.1/highlight.min.js" defer></script>
+    <script src="{{ url_for('static', path='js/code.js') }}?v=1" defer></script>
 </head>
 <body>
     <header>
     <a class="brand" href="/"><span>&gt;</span> CodePath</a>
+    {% if request.url.path not in ["/login/", "/signup/"] %}
     <nav>
-      <a class="active" href="/">Dashboard</a
-      ><a href="/report/">Report</a>
+      <a class="{% if request.url.path == '/' %}active{% endif %}" href="/">Dashboard</a
+      ><a class="{% if request.url.path.startswith('/practice') %}active{% endif %}" href="/practice/">Practice</a
+      ><a class="{% if request.url.path.startswith('/report') %}active{% endif %}" href="/report/">Report</a>
               <form class="logout-form" action="/auth/logout/" method="post">
           <button class="btn btn-small" type="submit">Log out</button>
         </form>
     </nav>
+    {% endif %}
   </header>
     {% block content %}{% endblock %}
     {% block scripts %}{% endblock %}

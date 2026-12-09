@@ -1,0 +1,61 @@
+{% set finding = workspace.finding %}
+{% set explanation = workspace.explanation %}
+{% set problem = workspace.problem %}
+<section class="panel" id="left-panel">
+  <h2 class="panel-tabs">
+    {% for name in ["finding", "challenge", "quiz"] %}
+    <a class="{% if tab == name %}active{% endif %}"
+       hx-get="/practice/findings/{{ finding.id }}/{{ name }}/"
+       hx-target="#left-panel"
+       hx-swap="outerHTML"
+    >{{ name|title }}</a>
+    {% endfor %}
+  </h2>
+  <div class="content">
+    {% if tab == "finding" %}
+      <h3>{{ explanation.title if explanation and explanation.title else finding.message }}</h3>
+      <div class="pills">
+        <span class="pill {{ finding.severity or 'medium' }}">{{ (finding.severity or 'medium')|title }}</span>
+        {% if explanation and explanation.skill_id %}<span class="pill"><code>{{ explanation.skill_id }}</code></span>{% endif %}
+        <span class="pill"><code>{{ finding.file }}:{{ finding.line }}</code></span>
+      </div>
+      {% if explanation %}
+        <h4>What is wrong</h4>
+        <p>{{ explanation.what_is_wrong }}</p>
+        <h4>Why it matters at a job</h4>
+        <p>{{ explanation.why_it_matters }}</p>
+        {% if explanation.exercise_prompt %}
+        <h4>Interview prompt</h4>
+        <blockquote>{{ explanation.exercise_prompt }}</blockquote>
+        {% endif %}
+        {% if explanation.label == 'possible' %}<p class="last">This one might not be a real problem, take a look before changing anything.</p>{% endif %}
+      {% else %}
+        <p>{{ finding.message }}</p>
+      {% endif %}
+      {% if problem %}<p class="last">Next: open the Challenge tab and fix it in the editor.</p>
+      {% else %}<p class="last">Next: fix this in your repo, then re-scan.</p>{% endif %}
+
+    {% elif tab == "challenge" %}
+      {% if problem %}
+        <h3>{{ problem.title }}</h3>
+        <div class="pills">
+          <span class="pill">{{ problem.difficulty|title }}</span>
+          <span class="pill"><code>{{ problem.function_name }}</code></span>
+        </div>
+        <p class="statement">{{ problem.statement }}</p>
+        {% if problem.example_test %}
+        <h4>Example test</h4>
+        <pre class="code-block"><code class="language-python">{{ problem.example_test }}</code></pre>
+        {% endif %}
+        <p class="last">{{ workspace.test_count }} hidden tests grade your answer.</p>
+      {% else %}
+        <h3>No challenge for this one</h3>
+        <p>There is no code challenge for this finding, either it is about the repo as a whole or we could not build tests for it. Fix it in your repo and re-scan to see it close.</p>
+      {% endif %}
+
+    {% else %}
+      <h3>Quiz</h3>
+      <div class="empty">Quizzes are coming soon.</div>
+    {% endif %}
+  </div>
+</section>

@@ -1,0 +1,17 @@
+{% set labels = {
+  "queued": "Waiting in line",
+  "cloning": "Cloning your repo",
+  "scanning": "Scanning your code",
+  "explaining": "Writing explanations",
+  "making_problems": "Building your challenges",
+} %}
+{% if scan.status == "failed" %}
+<div class="empty"><span class="dot high"></span> Scan #{{ scan.id }} failed: {{ scan.error or "unknown error" }}</div>
+{% else %}
+<div class="empty"
+     hx-get="/practice/scans/{{ scan.id }}/status/?page={{ page or 'practice' }}"
+     hx-trigger="every 3s"
+     hx-swap="outerHTML">
+  <span class="dot running"></span> {{ labels.get(scan.status, scan.status) }}… this page reloads when scan #{{ scan.id }} is done.
+</div>
+{% endif %}

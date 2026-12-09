@@ -26,4 +26,8 @@ def clone_repo(
     owner, name = parsed
     scan = create_scan(db, current_user, owner, name)
     REPO_QUEUE.enqueue(GitRepoJob(scan_id=scan.id))
-    return '<span style="color: green;">Repository queued for cloning!</span>'
+
+    # same message as before, the header tells the dashboard to show the new scan's progress
+    response = HTMLResponse('<span style="color: green;">Repository queued for cloning!</span>')
+    response.headers["HX-Trigger"] = "scanQueued"
+    return response

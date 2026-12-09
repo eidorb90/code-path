@@ -1,0 +1,5 @@
+{# a ring that fills up to the score, green / yellow / red #}
+{% set ring_score = score if score is not none else 0 %}
+<div class="score-ring {{ 'good' if ring_score >= 80 else ('ok' if ring_score >= 50 else 'bad') }}" style="--score: {{ ring_score }};">
+  <strong>{{ score if score is not none else '—' }}</strong>
+</div>

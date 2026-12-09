@@ -16,7 +16,14 @@
   <section class="report-toolbar panel">
     <div>
       <label for="scan-select">Review</label>
-      <select id="scan-select" onchange="if(this.value) window.location.href='/report/?scan_id='+this.value">
+      <select id="scan-select"
+              name="scan_id"
+              hx-get="/report/"
+              hx-trigger="change"
+              hx-target="main"
+              hx-select="main"
+              hx-swap="outerHTML"
+              hx-push-url="true">
         {% for scan in scans %}
         <option value="{{ scan.id }}" {% if selected_scan and scan.id == selected_scan.id %}selected{% endif %}>
           Scan #{{ scan.id }} · {{ scan.created_at.strftime('%b %d, %Y %I:%M %p') }} · {{ scan.status|title }}
@@ -25,17 +32,22 @@
       </select>
     </div>
     {% if selected_repo %}
-    <form id="rescan-form" data-url="/api/repos/{{ selected_repo.id }}/rescan/">
-      <button class="button-primary" id="rescan-button" type="submit">↻ &nbsp; Scan again</button>
-    </form>
+    <button class="button-primary"
+            id="rescan-button"
+            hx-post="/practice/repos/{{ selected_repo.id }}/rescan/?page=report"
+            hx-target="#rescan-status"
+            hx-swap="innerHTML"
+            hx-confirm="Start a new scan of this repository?"
+            hx-disabled-elt="this">↻ &nbsp; Scan again</button>
     {% endif %}
   </section>
+  <div id="rescan-status">{% if running_scan %}{% with scan = running_scan, page = 'report' %}{% include "practice/scan_status.html" %}{% endwith %}{% endif %}</div>
 
   {% if selected_scan %}
   <section class="report-stats">
     <article class="stat-card score-card">
       <span class="stat-label">CODE HEALTH SCORE</span>
-      <div class="score-line"><strong>{{ selected_scan.score if selected_scan.score is not none else '—' }}</strong><span>/ 100</span></div>
+      <div class="score-line">{% with score = selected_scan.score %}{% include "practice/score_ring.html" %}{% endwith %}<span>/ 100</span></div>
       <p>{% if selected_scan.score is not none %}Overall repository health{% else %}Score available when scan completes{% endif %}</p>
     </article>
     <article class="stat-card"><span class="stat-label">TOTAL FINDINGS</span><strong>{{ total_findings }}</strong><p>Issues detected in this scan</p></article>
@@ -46,11 +58,20 @@
   <section class="panel findings-panel">
     <div class="section-heading">
       <div><h2>Review findings</h2><p>Issues found during your repository scan.</p></div>
-      <div class="filter-wrap"><label for="severity-filter">Filter</label><select id="severity-filter"><option value="all">All findings</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
+      <div class="filter-wrap"><label for="severity-filter">Filter</label><select id="severity-filter"
+              name="severity"
+              hx-get="/report/"
+              hx-trigger="change"
+              hx-include="#scan-select"
+              hx-target="#finding-results"
+              hx-select="#finding-results"
+              hx-swap="outerHTML"
+              hx-push-url="true">{% for value, label in [("all", "All findings"), ("high", "High"), ("medium", "Medium"), ("low", "Low")] %}<option value="{{ value }}" {% if severity == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
     </div>
 
+    <div id="finding-results">
     {% if selected_scan.status != 'done' %}
-      <div class="report-empty"><span class="empty-icon">◷</span><h3>Scan {{ selected_scan.status }}</h3><p>Your code review is still being processed. Refresh this page in a little bit to see the results.</p>{% if selected_scan.error %}<p class="error-message">{{ selected_scan.error }}</p>{% endif %}</div>
+      <div class="report-empty"><span class="empty-icon">◷</span><h3>Scan {{ selected_scan.status|replace('_', ' ') }}</h3>{% with scan = selected_scan, page = 'report' %}{% include "practice/scan_status.html" %}{% endwith %}</div>
     {% elif findings %}
       <div class="finding-list" id="finding-list">
       {% for finding in findings %}
@@ -62,8 +83,9 @@
           </div>
           <h3>{{ explanation.title if explanation and explanation.title else finding.message }}</h3>
           <p class="finding-message">{{ finding.message }}</p>
-          <div class="file-location"><span>▤</span> {{ finding.file }} <span class="line-number">Line {{ finding.line }}</span></div>
-          {% if finding.snippet %}<pre class="code-snippet"><code>{{ finding.snippet }}</code></pre>{% endif %}
+          <div class="file-location"><span>▤</span> {{ finding.file }} <span class="line-number">Line {{ finding.line }}</span>{% if finding.rank %}<a class="practice-link" href="/practice/?scan_id={{ selected_scan.id }}&finding_id={{ finding.id }}">Open in practice →</a>{% endif %}</div>
+          {% set lang = 'python' if finding.file.endswith('.py') else ('markdown' if finding.file.endswith('.md') else 'plaintext') %}
+          {% if finding.snippet %}<pre class="code-snippet"><code class="language-{{ lang }}">{{ finding.snippet|dedent }}</code></pre>{% endif %}
           {% if explanation %}
           <details class="improvement-details">
             <summary>How to improve this code <span>＋</span></summary>
@@ -71,7 +93,7 @@
               {% if explanation.what_is_wrong %}<h4>What is wrong</h4><p>{{ explanation.what_is_wrong }}</p>{% endif %}
               {% if explanation.why_it_matters %}<h4>Why it matters</h4><p>{{ explanation.why_it_matters }}</p>{% endif %}
               {% if explanation.fix_outline %}<h4>How to fix it</h4><p>{{ explanation.fix_outline }}</p>{% endif %}
-              {% if explanation.suggested_patch %}<h4>Suggested improvement</h4><pre class="code-snippet"><code>{{ explanation.suggested_patch }}</code></pre>{% endif %}
+              {% if explanation.suggested_patch %}<h4>Suggested improvement</h4><pre class="code-snippet"><code class="language-{{ lang }}">{{ explanation.suggested_patch }}</code></pre>{% endif %}
               {% if explanation.label == 'possible' %}<p class="note-text">This finding is marked as a possible issue. Review it before making changes.</p>{% endif %}
             </div>
           </details>
@@ -81,10 +103,12 @@
         </article>
       {% endfor %}
       </div>
-      <div class="no-filter-results" id="no-filter-results" hidden>No findings match this filter.</div>
+    {% elif severity != 'all' %}
+      <div class="no-filter-results">No findings match this filter.</div>
     {% else %}
       <div class="report-empty"><span class="empty-icon">✓</span><h3>No findings in this scan</h3><p>Great work! The scanner did not report any code issues for this repository.</p></div>
     {% endif %}
+    </div>
   </section>
   <p class="report-footnote">Scan #{{ selected_scan.id }} · {% if selected_scan.finished_at %}Completed {{ selected_scan.finished_at.strftime('%b %d, %Y at %I:%M %p') }}{% else %}Started {{ selected_scan.created_at.strftime('%b %d, %Y at %I:%M %p') }}{% endif %}</p>
   {% endif %}
@@ -92,42 +116,4 @@
   <section class="panel report-empty first-empty"><span class="empty-icon">⌁</span><h2>No code reviews yet</h2><p>Upload a GitHub repository from your dashboard to run your first code review. Your findings and improvement tips will show up here.</p><a class="button-primary inline-button" href="/">Go to dashboard</a></section>
   {% endif %}
 </main>
-{% endblock %}
-{% block scripts %}
-<script>
-  const rescanForm = document.getElementById('rescan-form');
-  if (rescanForm) {
-    rescanForm.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      if (!confirm('Start a new scan of this repository?')) return;
-      const button = document.getElementById('rescan-button');
-      button.disabled = true;
-      button.textContent = 'Starting scan…';
-      try {
-        const response = await fetch(rescanForm.dataset.url, { method: 'POST', credentials: 'same-origin' });
-        if (!response.ok) throw new Error('The scan could not be started. Please try again.');
-        window.location.href = '/report/';
-      } catch (error) {
-        button.disabled = false;
-        button.textContent = '↻  Scan again';
-        alert(error.message);
-      }
-    });
-  }
-
-  const severityFilter = document.getElementById('severity-filter');
-  if (severityFilter) {
-    severityFilter.addEventListener('change', () => {
-      const cards = [...document.querySelectorAll('.finding-card')];
-      let visible = 0;
-      cards.forEach(card => {
-        const show = severityFilter.value === 'all' || card.dataset.severity === severityFilter.value;
-        card.hidden = !show;
-        if (show) visible++;
-      });
-      const empty = document.getElementById('no-filter-results');
-      if (empty) empty.hidden = visible !== 0;
-    });
-  }
-</script>
 {% endblock %}

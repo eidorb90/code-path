@@ -1,0 +1,27 @@
+<div id="practice-body">
+  <nav class="finding-tabs">
+    {% for f in findings %}
+    <a class="finding-tab {% if selected and f.id == selected.id %}active{% endif %}"
+       href="/practice/?scan_id={{ scan.id }}&finding_id={{ f.id }}"
+       hx-get="/practice/findings/{{ f.id }}/"
+       hx-target="#practice-body"
+       hx-swap="outerHTML"
+       hx-push-url="/practice/?scan_id={{ scan.id }}&finding_id={{ f.id }}"
+    ><span class="dot {{ 'solved' if f.id in solved else (f.severity or 'medium') }}" id="dot-{{ f.id }}"></span>{{ loop.index }}. {{ f.rule_id }}</a>
+    {% endfor %}
+  </nav>
+
+  {% if workspace %}
+  <div class="workspace">
+    {% with tab = "finding" %}{% include "practice/left_panel.html" %}{% endwith %}
+    {% include "practice/editor.html" %}
+  </div>
+  {% else %}
+  <section class="panel">
+    <div class="content">
+      <h3>No findings in this scan</h3>
+      <p>The scanner did not find anything to work on. Nice work!</p>
+    </div>
+  </section>
+  {% endif %}
+</div>

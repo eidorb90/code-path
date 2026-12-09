@@ -50,7 +50,12 @@ class Grader:
         self.judge0 = judge0 or Judge0Client()
 
     def build_program(self, code, test_code, test_names, marker):
-        return f"{code}\n\n\n{test_code}\n{RUNNER.format(names=list(test_names), marker=marker)}"
+        program = f"{code}\n\n\n{test_code}\n{RUNNER.format(names=list(test_names), marker=marker)}"
+        # judge0 runs python 3.8, this lets newer type hints like int | None and list[str] still run.
+        # it has to be the first line, so skip it if the student already has their own __future__ import
+        if "from __future__" in program:
+            return program
+        return f"from __future__ import annotations\n{program}"
 
     def grade(self, code: str, test_code: str, test_names: list[str]):
         marker = f"__CODEPATH_RESULTS_{secrets.token_hex(8)}__"

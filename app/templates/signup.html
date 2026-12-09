@@ -1,29 +1,29 @@
-
 {% extends "index.html" %}
 {% block content %}
-    <H2>Signup</H2>
-    <form 
-    hx-post="/auth/signup/"
-    hx-swap="innerHTML"
-    hx-encoding="multipart/form-data"
-    hx-target="#errorText"
-    >
-  <div>
-    <label for="username">Username:</label>
-    <input type="text" id="username" name="username" required>
-  </div>
+<main class="auth-page">
+  <section class="panel auth-card">
+    <h2><span>Sign up</span></h2>
+    <div class="content">
+      <h3>Create your account</h3>
+      <p>Scan your own repos and practice fixing real problems in your code.</p>
+      <form
+        hx-post="/auth/signup/"
+        hx-swap="innerHTML"
+        hx-encoding="multipart/form-data"
+        hx-target="#errorText"
+        hx-disabled-elt="find button"
+      >
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" autocomplete="username" required>
 
-  <div>
-    <label for="password">Password:</label>
-    <input type="password" id="password" name="password" required>
-  </div>
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="new-password" required>
 
-
-
-  <button type="submit">Submit</button>
-</form>
-<div id="errorText">
-    <h1></h1>
-</div>
-    <a href="http://bigman.tailc9dd83.ts.net:8000/login/">Login</a>
+        <button type="submit">Create account</button>
+      </form>
+      <div id="errorText"></div>
+      <p class="last">Already have an account? <a class="text-link" href="/login/">Log in</a></p>
+    </div>
+  </section>
+</main>
 {% endblock %}

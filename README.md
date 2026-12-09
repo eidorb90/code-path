@@ -20,7 +20,7 @@
 # Running CodePath
 
 ## Prequsites 
-### Your machine needs to have docker installed and running you can find many tutorials for this online here is a link to one https://docs.docker.com/get-docker/ if you're running on a server or headless machine you will need DockerEngine and if you're using something like Mac or Windows use Docker Desktop
+ Your machine needs to have docker installed and running you can find many tutorials for this online here is a link to one https://docs.docker.com/get-docker/ if you're running on a server or headless machine you will need DockerEngine and if you're using something like Mac or Windows use Docker Desktop
 
 ### You will need to have access to an ollama model to generate the questions for the users. You can install it here https://ollama.com/download once ollama is installed run this command `ollama pull qwen3-coder:latest`
 

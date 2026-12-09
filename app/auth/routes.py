@@ -19,7 +19,7 @@ def login_for_access_token(response: Response, form_data: OAuth2PasswordRequestF
     user = authenticate_user(db, form_data.username, form_data.password)
     if not user:
         return HTMLResponse("""
-            <p>Username or Password incorrect</p>
+            <p class="fail-text">Username or Password incorrect</p>
                             """)
 
 
@@ -28,10 +28,10 @@ def login_for_access_token(response: Response, form_data: OAuth2PasswordRequestF
 
     html = HTMLResponse("""
         <div class="alert alert-success">
-            <p>Login successful! Redirecting shortly</p>
-            <meta http-equiv="refresh" content="3;url=/" />
+            <p class="pass-text">Login successful! Redirecting shortly</p>
         </div>
         """)
+    html.headers["HX-Redirect"] = "/"
     html.set_cookie(
         key="authToken",
         value=access_token,
@@ -47,7 +47,8 @@ def login_for_access_token(response: Response, form_data: OAuth2PasswordRequestF
 def signup(user: Annotated[UserCreate, Form()], db: Session = Depends(get_db)):
     db_user = get_user(db, username = user.username)
     if db_user:
-        raise HTTPException(status_code=400, detail="Username already registerd")
+        # htmx won't show a 400, so send the message back like the login errors
+        return HTMLResponse('<p class="fail-text">Username already registered</p>')
 
     hashed_password = get_password_hash(user.password)
     db_user = User(username=user.username, hashed_password=hashed_password)
@@ -61,8 +62,8 @@ def signup(user: Annotated[UserCreate, Form()], db: Session = Depends(get_db)):
 
     return HTMLResponse("""
         <div class="alert alert-success">
-            <p>Signup successful! Redirecting shortly</p>
-            <meta http-equiv="refresh" content="3;url=/login/" />
+            <p class="pass-text">Signup successful! Redirecting shortly</p>
+            <meta http-equiv="refresh" content="2;url=/login/" />
         </div>
         """)
 

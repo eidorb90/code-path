@@ -196,7 +196,14 @@ class GitRepoWorker:
             return
 
         try:
-            eligible = [f for f in findings if f.rank is not None and ProblemGenerator.can_make_problem(f)]
+            eligible = []
+            seen = set()
+            for f in sorted([f for f in findings if f.rank is not None], key=lambda f: f.rank):
+                # two bare excepts in the same function would just be the same challenge twice
+                key = (f.rule_id, f.file, f.scope)
+                if ProblemGenerator.can_make_problem(f) and key not in seen:
+                    seen.add(key)
+                    eligible.append(f)
             generator = ProblemGenerator()
             with ThreadPoolExecutor(max_workers=MAX_PARALLEL_PROBLEMS) as pool:
                 made = list(pool.map(lambda f: (f.rank, generator.make_problem(f)), eligible))

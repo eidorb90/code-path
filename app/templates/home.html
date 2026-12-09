@@ -1,22 +1,21 @@
 {% extends "index.html" %} {% block content %}
-<body>
   <main>
     <section class="intro">
       <h1>Dashboard</h1>
-      <p>Review your code and build real-world development skills.</p>
+      <p>Welcome back {{ username }}, review your code and build real-world development skills.</p>
     </section>
     <div class="stats">
       <article>
         <p>Projects</p>
-        <strong>0</strong>
+        <strong>{{ repo_count }}</strong>
       </article>
       <article>
         <p>Open findings</p>
-        <strong>0</strong>
+        <strong>{{ open_count }}</strong>
       </article>
       <article>
         <p>Completed challenges</p>
-        <strong>0</strong>
+        <strong>{{ solved_count }}</strong>
       </article>
     </div>
     <div class="columns">
@@ -24,10 +23,11 @@
         <h2><span>New project</span></h2>
         <div class="content">
           <h3>Review your repository</h3>
-          <p>Upload your code to identify issues and practice fixing them.</p>
+          <p>Paste a public GitHub repo to find issues and practice fixing them.</p>
           <form hx-post="/repo/upload-git-dir/"
                 hx-target="#status-text"
-                hx-swap="innerHTML">
+                hx-swap="innerHTML"
+                hx-disabled-elt="find button">
             <label for="repo_url">GitHub URL</label>
             <input
                 type="text"
@@ -41,21 +41,38 @@
           <div id="status-text" style="margin-top: 0.75rem;"></div>
         </div>
       </section>
-      <section class="panel">
+      <section class="panel"
+               id="current-project"
+               hx-get="/"
+               hx-trigger="scanQueued from:body"
+               hx-select="#current-project"
+               hx-swap="outerHTML"
+               hx-disinherit="*">
         <h2><span>Current project</span></h2>
         <div class="content">
+          {% if not repo %}
           <h3>No project uploaded</h3>
           <p>Upload a repository to begin your first code review.</p>
           <div class="empty"><span class="dot"></span> Not started</div>
+          {% else %}
+          <h3><a class="repo-name" href="{{ repo.url }}" target="_blank" rel="noopener noreferrer">{{ repo.owner }}/{{ repo.name }} ↗</a></h3>
+          {% if scan.status != "done" %}
+            {% with page = "dashboard" %}{% include "practice/scan_status.html" %}{% endwith %}
+          {% else %}
+            <div class="empty"><span class="dot solved"></span> Scan #{{ scan.id }} done · {{ scan.finished_at.strftime('%b %d, %I:%M %p') if scan.finished_at else '' }}</div>
+          {% endif %}
+          {% endif %}
           <h3>Challenge progress</h3>
+          {% set percent = ((problems_solved / problem_count) * 100)|round|int if problem_count else 0 %}
           <div
             class="track"
             role="progressbar"
-            aria-valuenow="0"
+            aria-valuenow="{{ percent }}"
             aria-valuemin="0"
             aria-valuemax="100"
-          ></div>
-          <p>0 of 0 challenges completed (0%)</p>
+          ><div class="track-fill" style="width: {{ percent }}%;"></div></div>
+          <p>{{ problems_solved }} of {{ problem_count }} challenges completed ({{ percent }}%)</p>
+          {% if done_scan %}<a class="btn-secondary" href="/practice/?scan_id={{ done_scan.id }}">Go to practice →</a>{% endif %}
         </div>
       </section>
     </div>
@@ -63,18 +80,38 @@
       <h2><span>Report</span></h2>
       <div class="content">
         <div class="score">
-          <strong>0</strong>
-          <p>/ 100 health <small>Not scanned</small></p>
+          <strong>{{ done_scan.score if done_scan and done_scan.score is not none else 0 }}</strong>
+          <p>/ 100 health <small>{% if done_scan %}Scan #{{ done_scan.id }}{% else %}Not scanned{% endif %}</small></p>
+          {% if done_scan %}
+          <a class="btn-secondary" href="/report/?scan_id={{ done_scan.id }}">Open report</a
+          ><button hx-post="/practice/repos/{{ repo.id }}/rescan/?page=dashboard"
+                   hx-target="#dashboard-scan-status"
+                   hx-swap="innerHTML"
+                   hx-confirm="Start a new scan of this repo?"
+                   hx-disabled-elt="this">Re-scan repo</button>
+          {% else %}
           <button disabled>Export PDF</button
           ><button disabled>Re-scan repo</button>
+          {% endif %}
         </div>
+        <div id="dashboard-scan-status"></div>
+        {% if findings %}
+        <div class="chips">
+          {% for f in findings %}
+          <a class="chip" href="/practice/?scan_id={{ done_scan.id }}&finding_id={{ f.id }}">
+            <code>{{ f.rule_id }}</code>
+            <span class="chip-status {{ 'solved' if f.id in solved else 'open' }}">{{ 'solved' if f.id in solved else 'open' }}</span>
+          </a>
+          {% endfor %}
+        </div>
+        {% else %}
         <div class="empty">
           No findings yet. Your review results will appear here after a scan.
         </div>
-        <p class="last">Last scan: None · 0 findings · 0 files scanned</p>
+        {% endif %}
+        <p class="last">Last scan: {% if done_scan %}#{{ done_scan.id }} · {{ findings|length }} findings · {{ done_scan.file_count or 0 }} files scanned{% else %}None · 0 findings · 0 files scanned{% endif %}</p>
       </div>
     </section>
   </main>
   <footer>CodePath · Code review and developer training</footer>
-</body>
 {% endblock %}

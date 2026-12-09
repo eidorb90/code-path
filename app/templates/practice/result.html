@@ -1,0 +1,42 @@
+{% if error %}
+<div class="result"><p class="fail-text">{{ error }}</p></div>
+
+{% elif submission.status in ("queued", "running") %}
+<div class="result"
+     hx-get="/practice/submissions/{{ submission.id }}/"
+     hx-trigger="load delay:1s"
+     hx-swap="outerHTML">
+  <p><span class="dot running"></span> Running your tests…</p>
+</div>
+
+{% else %}
+<div class="result">
+  {% set percent = (((submission.passed or 0) / submission.total) * 100)|round|int if submission.total else 0 %}
+  <div class="result-summary {{ submission.status }}">
+    <div>
+      {% if submission.status == "passed" %}<strong>✓ All tests passed</strong>
+      {% elif submission.status == "failed" %}<strong>✗ Not quite yet</strong>
+      {% else %}<strong>✗ {{ submission.judge0_status or "Something went wrong" }}</strong>{% endif %}
+      <span>{{ submission.passed or 0 }} / {{ submission.total or 0 }} tests</span>
+    </div>
+    <div class="track"><div class="track-fill" style="width: {{ percent }}%;"></div></div>
+  </div>
+
+  <ul class="test-results">
+    {% for r in results %}
+    <li class="{{ 'pass' if r.passed else 'fail' }}">
+      <span>{{ '✓' if r.passed else '✗' }}</span> <code>{{ r.name }}</code>
+      {% if r.error %}<small>{{ r.error }}</small>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+
+  {% if submission.stderr %}<pre class="code-block">{{ submission.stderr }}</pre>{% endif %}
+  {% if submission.time is not none %}<p class="last">{{ submission.time }}s · {{ submission.memory }} KB</p>{% endif %}
+</div>
+
+{% if live and submission.status == "passed" and problem %}
+<span class="dot solved" id="dot-{{ problem.finding_id }}" hx-swap-oob="true"></span>
+<span class="chip-status solved" id="chip-{{ problem.finding_id }}" hx-swap-oob="true">solved</span>
+{% endif %}
+{% endif %}

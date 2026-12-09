@@ -1,0 +1,68 @@
+{% extends "index.html" %} {% block content %}
+<main class="practice">
+  {% if not scan %}
+  <section class="panel">
+    <h2><span>Practice</span></h2>
+    <div class="content">
+      <h3>No code reviews yet</h3>
+      <p>Clone a repository from your dashboard, your challenges will show up here once the scan is done.</p>
+      <a class="btn-secondary" href="/">Go to dashboard</a>
+    </div>
+  </section>
+
+  {% elif running or scan.status == 'failed' %}
+  <section class="panel">
+    <h2><span>Scan #{{ scan.id }}</span></h2>
+    <div class="content">
+      {% include "practice/scan_status.html" %}
+    </div>
+  </section>
+
+  {% else %}
+  <section class="report-heading">
+    <div>
+      <p class="eyebrow">PRACTICE</p>
+      <h1>Fix your own code</h1>
+      <p class="page-subtitle">Pick a finding, read why it matters, then rewrite the function until the hidden tests pass.</p>
+    </div>
+    <div class="heading-side">
+      {% if repo %}<a class="repo-link" href="{{ repo.url }}" target="_blank" rel="noopener noreferrer">{{ repo.owner }}/{{ repo.name }} ↗</a>{% endif %}
+      {% set percent = ((solved|length / problem_count) * 100)|round|int if problem_count else 0 %}
+      <div class="heading-progress">
+        <span>{{ solved|length }} of {{ problem_count }} challenges solved</span>
+        <div class="track"><div class="track-fill" style="width: {{ percent if percent <= 100 else 100 }}%;"></div></div>
+      </div>
+    </div>
+  </section>
+
+  {% include "practice/workspace.html" %}
+
+  <section class="panel" id="rescan-panel">
+    <h2><span>Re-scan</span></h2>
+    <div class="content">
+      <div class="score">
+        {% with score = scan.score %}{% include "practice/score_ring.html" %}{% endwith %}
+        <p>/ 100 health <small>Scan #{{ scan.id }}</small></p>
+        <button class="btn-secondary" disabled title="Coming soon">Export PDF</button
+        ><button hx-post="/practice/repos/{{ scan.repo_id }}/rescan/"
+                 hx-target="#scan-status"
+                 hx-swap="innerHTML"
+                 hx-confirm="Start a new scan of this repo?"
+                 hx-disabled-elt="this">Re-scan repo</button>
+      </div>
+      <div id="scan-status">{% if running_scan %}{% with scan = running_scan %}{% include "practice/scan_status.html" %}{% endwith %}{% endif %}</div>
+      <div class="chips">
+        {% for f in findings %}
+        <div class="chip {{ f.severity or 'medium' }}">
+          <code>{{ f.rule_id }}</code>
+          {% if f.id in solved %}<span class="chip-status solved" id="chip-{{ f.id }}">solved</span>
+          {% else %}<span class="chip-status open" id="chip-{{ f.id }}">open</span>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <p class="last">Last scan: #{{ scan.id }} · {{ findings|length }} findings from {{ scan.file_count or 0 }} files · {{ scan.loc or 0 }} lines</p>
+    </div>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}
